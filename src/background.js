@@ -1,4 +1,4 @@
-import { decide, isUserNavigation, originPattern, siteOf } from './rules.js';
+import { decide, isUserNavigation, isValidSite, originPattern, siteOf } from './rules.js';
 
 const WATCH_MS = 5000;
 const MAX_RECENT = 5;
@@ -22,6 +22,7 @@ async function getSites() {
 }
 
 async function updateSite(site, change) {
+  if (!isValidSite(site)) throw new Error('Site inválido');
   const sites = await getSites();
   sites[site] ??= { enabled: false, allowed: [], closed: 0, recent: [] };
   change(sites[site]);
@@ -39,7 +40,7 @@ const setSession = (key, value) => chrome.storage.session.set({ [key]: value });
 async function activeSourceSite(sourceTabId) {
   const tab = await chrome.tabs.get(sourceTabId).catch(() => null);
   const site = tab?.url ? siteOf(tab.url) : null;
-  return site && (await getSites())[site]?.enabled ? site : null;
+  return isValidSite(site) && (await getSites())[site]?.enabled ? site : null;
 }
 
 async function evaluate(tabId, url, { site, sourceTabId }) {
@@ -140,7 +141,8 @@ chrome.permissions.onAdded.addListener(() => enqueue(syncContentScript));
 
 // --- Mensagens --------------------------------------------------------------
 
-const handlers = {
+// Enviadas pelo content script, que roda dentro das páginas.
+const pageHandlers = {
   async intent({ urls, any, ttl }, sender) {
     await setSession(`intent:${sender.tab.id}`, { urls, any, until: Date.now() + ttl });
   },
@@ -149,11 +151,16 @@ const handlers = {
     const key = `tab:${sender.tab.id}`;
     if (await getSession(key)) await setSession(key, { ok: true });
   },
+};
+
+// Mudam as configurações: só o popup pode enviar.
+const popupHandlers = {
   async setEnabled({ site, enabled }) {
     await updateSite(site, (s) => { s.enabled = enabled; });
     await syncContentScript();
   },
   async setAllowed({ site, domain, allowed }) {
+    if (!isValidSite(domain)) throw new Error('Domínio inválido');
     await updateSite(site, (s) => {
       s.allowed = s.allowed.filter((d) => d !== domain);
       if (allowed) s.allowed.push(domain);
@@ -162,8 +169,10 @@ const handlers = {
 };
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  const fromPopup = sender.url === chrome.runtime.getURL('src/popup.html');
+  const handlers = fromPopup ? popupHandlers : pageHandlers;
+  if (!Object.hasOwn(handlers, message.type)) return;
   const handler = handlers[message.type];
-  if (!handler) return;
   enqueue(() => handler(message, sender)).then(() => reply(true), () => reply(false));
   return true;
 });

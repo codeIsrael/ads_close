@@ -36,6 +36,12 @@ export function siteOf(url) {
   }
 }
 
+/** Só aceita um domínio base válido. Recusa nomes herdados de Object, como __proto__. */
+export function isValidSite(site) {
+  return typeof site === 'string' && /^[a-z0-9._:[\]-]+$/.test(site) &&
+    !(site in {}) && siteOf(`http://${site}/`) === site;
+}
+
 /** Padrão de permissão do site e seus subdomínios. Sufixo público não inclui subdomínios. */
 export function originPattern(site) {
   const parts = site.split('.');

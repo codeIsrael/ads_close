@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { baseDomain, decide, isUserNavigation, originPattern, siteOf } from '../src/rules.js';
+import { baseDomain, decide, isUserNavigation, isValidSite, originPattern, siteOf } from '../src/rules.js';
 
 test('domínio base', () => {
   assert.equal(baseDomain('www.site.com'), 'site.com');
@@ -26,6 +26,13 @@ test('sufixos públicos não são tratados como site', () => {
 test('URLs que não são páginas web não têm site', () => {
   for (const url of ['about:blank', '', 'chrome://newtab/', 'blob:https://a.com/1']) {
     assert.equal(siteOf(url), null);
+  }
+});
+
+test('valida o nome do site', () => {
+  for (const ok of ['site.com.br', 'localhost', '127.0.0.1', '[::1]']) assert.ok(isValidSite(ok), ok);
+  for (const bad of ['__proto__', 'constructor', 'www.site.com', 'a.com/x', '*', '', null]) {
+    assert.ok(!isValidSite(bad), String(bad));
   }
 });
 

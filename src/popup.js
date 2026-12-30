@@ -1,4 +1,4 @@
-import { originPattern, siteOf } from './rules.js';
+import { isValidSite, originPattern, siteOf } from './rules.js';
 
 const $ = (id) => document.getElementById(id);
 const send = (message) => chrome.runtime.sendMessage(message);
@@ -52,7 +52,7 @@ $('toggle').onclick = async () => {
   await render();
 };
 
-if (site) {
+if (isValidSite(site)) {
   $('site').textContent = site;
   await render();
 } else {
