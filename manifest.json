@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ads Close",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Fecha sozinha as abas de anúncio abertas pelos sites que você escolher.",
   "minimum_chrome_version": "120",
   "permissions": ["webNavigation", "storage", "scripting", "activeTab"],

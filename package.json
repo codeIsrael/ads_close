@@ -1,6 +1,12 @@
 {
   "name": "ads-close",
   "private": true,
+  "license": "MIT",
   "type": "module",
-  "scripts": { "test": "node --test" }
+  "engines": { "node": ">=22.2" },
+  "scripts": {
+    "test": "node --test test/rules.test.js",
+    "test:browser": "node test/browser.mjs",
+    "build": "node tools/build.mjs"
+  }
 }
