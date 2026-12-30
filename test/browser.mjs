@@ -63,6 +63,12 @@ async function withBrowser(folder, run) {
       } catch { /* o navegador ainda está abrindo */ }
     }
     if (!worker) throw new Error('A extensão não iniciou');
+    const workerClient = await connect(worker.webSocketDebuggerUrl);
+    // O service worker aparece na lista antes de as APIs da extensão existirem.
+    for (let i = 0; !(await workerClient.evaluate('Boolean(globalThis.chrome?.runtime?.getManifest)')); i++) {
+      if (i === 50) throw new Error('O service worker não ficou pronto');
+      await sleep(200);
+    }
     const pages = async () => (await (await fetch(base)).json()).filter((t) => t.type === 'page');
     const open = async (url) => {
       const target = await (await fetch(`${base}/new?${url}`, { method: 'PUT' })).json();
@@ -72,7 +78,7 @@ async function withBrowser(folder, run) {
     await run({
       base, pages, open,
       origin: new URL(worker.url).host,
-      worker: await connect(worker.webSocketDebuggerUrl),
+      worker: workerClient,
     });
   } finally {
     browser.kill();
