@@ -1,18 +1,29 @@
 // Regras puras, sem APIs do navegador, para poderem ser testadas no Node.
 
-const SECOND_LEVEL = new Set([
-  'com', 'net', 'org', 'gov', 'edu', 'mil', 'co', 'ac', 'or', 'ne', 'go',
-  'blog', 'tv', 'art', 'ind', 'inf', 'jus', 'leg', 'eco', 'app', 'dev',
-]);
+import { PSL_RULES } from './psl-data.js';
 
-/** "www.site.com.br" -> "site.com.br". IPs e localhost voltam inteiros. */
+const suffixRules = new Set(PSL_RULES.trim().split('\n'));
+
+const isIp = (host) => host.startsWith('[') || /^\d+(\.\d+){3}$/.test(host);
+
+/** Quantas partes do fim do host formam o sufixo público (com.br = 2, github.io = 2). */
+function suffixLength(parts) {
+  for (let i = 0; i < parts.length; i++) {
+    const length = parts.length - i;
+    const name = parts.slice(i).join('.');
+    if (suffixRules.has(`!${name}`)) return length - 1;
+    if (suffixRules.has(name)) return length;
+    if (length > 1 && suffixRules.has(`*.${parts.slice(i + 1).join('.')}`)) return length;
+  }
+  return 1;
+}
+
+/** "www.site.com.br" -> "site.com.br". IPs, localhost e sufixos públicos voltam inteiros. */
 export function baseDomain(hostname) {
   const host = hostname.toLowerCase().replace(/\.$/, '');
-  if (host.startsWith('[') || /^\d+(\.\d+){3}$/.test(host)) return host;
+  if (isIp(host)) return host;
   const parts = host.split('.');
-  const twoPartSuffix =
-    parts.length > 2 && parts.at(-1).length === 2 && SECOND_LEVEL.has(parts.at(-2));
-  return parts.slice(twoPartSuffix ? -3 : -2).join('.');
+  return parts.slice(-(suffixLength(parts) + 1)).join('.');
 }
 
 /** Domínio base de uma URL http(s), ou null para about:blank, blob: etc. */
@@ -25,10 +36,11 @@ export function siteOf(url) {
   }
 }
 
-/** Padrão de permissão que cobre o site e seus subdomínios. */
+/** Padrão de permissão do site e seus subdomínios. Sufixo público não inclui subdomínios. */
 export function originPattern(site) {
-  const isIp = site.startsWith('[') || /^\d+(\.\d+){3}$/.test(site);
-  return isIp ? `*://${site}/*` : `*://*.${site}/*`;
+  const parts = site.split('.');
+  const exact = isIp(site) || suffixLength(parts) >= parts.length;
+  return exact ? `*://${site}/*` : `*://*.${site}/*`;
 }
 
 /** O usuário pediu para abrir exatamente esta URL (Ctrl+clique, menu de contexto...)? */

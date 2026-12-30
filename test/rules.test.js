@@ -11,6 +11,18 @@ test('domínio base', () => {
   assert.equal(baseDomain('127.0.0.1'), '127.0.0.1');
 });
 
+test('sufixos públicos não são tratados como site', () => {
+  assert.equal(baseDomain('www.silva.adv.br'), 'silva.adv.br');
+  assert.equal(baseDomain('eu.github.io'), 'eu.github.io');
+  assert.equal(baseDomain('a.b.ck'), 'a.b.ck'); // regra curinga *.ck
+  assert.equal(baseDomain('x.www.ck'), 'www.ck'); // exceção !www.ck
+  assert.equal(originPattern('silva.adv.br'), '*://*.silva.adv.br/*');
+  assert.equal(originPattern('github.io'), '*://github.io/*');
+  assert.equal(originPattern('localhost'), '*://localhost/*');
+  assert.equal(
+    decide({ url: 'https://ads.github.io/', site: 'eu.github.io', now: 0 }), 'close');
+});
+
 test('URLs que não são páginas web não têm site', () => {
   for (const url of ['about:blank', '', 'chrome://newtab/', 'blob:https://a.com/1']) {
     assert.equal(siteOf(url), null);
