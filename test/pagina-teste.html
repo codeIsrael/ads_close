@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Teste Ads Close</title>
+  <style>body { font: 16px/1.6 system-ui; max-width: 640px; margin: 40px auto; padding: 0 16px } li { margin: 12px 0 }</style>
+</head>
+<body>
+  <h1>Teste Ads Close</h1>
+  <p>Abra por <code>http://localhost:8000/test/pagina-teste.html</code>. O "anúncio" é a mesma página em <code>127.0.0.1</code>, que conta como outro domínio.</p>
+  <h2>Deve fechar</h2>
+  <ul>
+    <li><button id="direto">X fechar anúncio</button> window.open direto</li>
+    <li><button id="blank">X fechar anúncio</button> about:blank que redireciona em 1 s</li>
+    <li><button id="redir">X fechar anúncio</button> mesmo site que redireciona em 1 s</li>
+    <li><a id="alvo" class="ad" target="_blank">Link com target=_blank</a></li>
+  </ul>
+  <h2>Deve continuar aberta</h2>
+  <ul>
+    <li><a id="mesmo" href="?ok" target="_blank">Link do mesmo site</a></li>
+    <li><a id="ctrl" class="ad">Link externo: use Ctrl+clique ou botão do meio</a></li>
+  </ul>
+  <script>
+    const ad = `http://127.0.0.1:${location.port}${location.pathname}?anuncio`;
+    if (location.search === '?redir') setTimeout(() => { location.href = ad; }, 1000);
+    document.querySelectorAll('.ad').forEach((a) => { a.href = ad; });
+    direto.onclick = () => window.open(ad);
+    blank.onclick = () => { const w = window.open(); setTimeout(() => { w.location.href = ad; }, 1000); };
+    redir.onclick = () => window.open('?redir');
+  </script>
+</body>
+</html>
