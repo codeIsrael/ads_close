@@ -1,0 +1,30 @@
+# Builds
+dist/
+*.zip
+*.crx
+
+# Chave de assinatura da extensão
+*.pem
+*.key
+
+# Dependências e ambientes
+node_modules/
+.venv/
+venv/
+__pycache__/
+
+# Segredos e configurações locais
+.env
+.env.*
+!.env.example
+.claude/
+.vscode/
+.idea/
+*.local
+*.local.json
+
+# Sistema e logs
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
